@@ -1,0 +1,8 @@
+{
+  "appId": "com.monstream.tv",
+  "appName": "TV",
+  "webDir": "www",
+  "server": {
+    "cleartext": true
+  }
+}
