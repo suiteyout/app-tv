@@ -88,7 +88,7 @@
     /* Hero Banner */
     .hero {
       position: relative;
-      height: 295px;
+      height: 300px;
       width: 100%;
       background-size: cover;
       background-position: center;
@@ -183,10 +183,6 @@
       gap: 14px;
       overflow-x: auto;
       padding: 6px 4px 12px 4px;
-    }
-    .row-track.grid-mode {
-      flex-wrap: wrap;
-      overflow-x: visible;
     }
     .row-track::-webkit-scrollbar { display: none; }
 
@@ -396,6 +392,7 @@
     <div class="status-bar">
       <span id="statusText">Synchronisation des flux TV & TMDB...</span>
       <div class="status-actions">
+        <button class="preset-btn" onclick="setSection('films')">🎬 Accueil Films</button>
         <button class="preset-btn" onclick="openTmdbModal()">🔑 Clé API TMDB</button>
         <button class="preset-btn" onclick="openM3uModal()">📡 Playlists M3U</button>
       </div>
@@ -475,7 +472,6 @@
       localStorage.setItem('jozzita_tmdb_key', DEFAULT_TMDB_API_KEY);
     }
 
-    // Chaînes TV locales de base
     const BASE_TV = [
       {
         id: "al24", type: "tv", row: "Chaînes TV Algérie & Info",
@@ -507,7 +503,6 @@
       }
     ];
 
-    // Films & Séries de démonstration (toujours disponibles)
     const BASE_VOD = [
       {
         id: "sintel", type: "films", row: "Films en Vedette",
@@ -584,8 +579,8 @@
     let currentPlaying = null;
     let hls = null;
 
-    let favorites = JSON.parse(localStorage.getItem('jozzita_fav_v6') || '[]');
-    let customStreams = JSON.parse(localStorage.getItem('jozzita_streams_v6') || '{}');
+    let favorites = JSON.parse(localStorage.getItem('jozzita_fav_v7') || '[]');
+    let customStreams = JSON.parse(localStorage.getItem('jozzita_streams_v7') || '{}');
 
     const modal = document.getElementById('playerModal');
     const videoEl = document.getElementById('videoEl');
@@ -595,7 +590,12 @@
     function rebuildCatalog() {
       ITEMS = [...BASE_TV, ...dynamicTvList, ...dynamicTmdbList, ...BASE_VOD].map(item => {
         if (customStreams[item.id]) {
-          return { ...item, url: customStreams[item.id], hasCustomStream: true };
+          return {
+            ...item,
+            url: customStreams[item.id],
+            hasCustomStream: true,
+            row: item.type === 'films' ? 'Mes Films Liés' : item.row
+          };
         }
         return item;
       });
@@ -616,7 +616,6 @@
       renderRows();
     }
 
-    // === INTÉGRATION API TMDB ===
     async function loadTmdbCatalog() {
       const apiKey = (localStorage.getItem('jozzita_tmdb_key') || DEFAULT_TMDB_API_KEY).trim();
       if (!apiKey) {
@@ -696,7 +695,6 @@
       loadTmdbCatalog();
     }
 
-    // === PARSER M3U ===
     function parseM3uText(text, defaultRowName) {
       const lines = text.split(/\r?\n/);
       const parsed = [];
@@ -779,7 +777,6 @@
       loadSources([{ name: "📡 Ma Playlist M3U", url }]);
     }
 
-    // === ASSOCIER UN FLUX VIDÉO À UNE FICHE ===
     function openStreamLinkModal(item) {
       if (!item) return;
       heroItem = item;
@@ -800,19 +797,22 @@
       const url = document.getElementById('customStreamInput').value.trim();
       if (!url) return;
       customStreams[heroItem.id] = url;
-      localStorage.setItem('jozzita_streams_v6', JSON.stringify(customStreams));
+      localStorage.setItem('jozzita_streams_v7', JSON.stringify(customStreams));
       closeLinkModal();
       rebuildCatalog();
       const updated = ITEMS.find(i => i.id === heroItem.id);
       if (updated) openInVlc(updated);
     }
 
-    // === HERO & NAVIGATION ===
     function updateHero(item) {
       if (!item) return;
       heroItem = item;
       document.getElementById('heroBanner').style.backgroundImage = `url('${item.backdrop}')`;
-      document.getElementById('heroBadge').textContent = item.type === 'tv' ? '● EN DIRECT' : (item.isTmdb ? 'TMDB CATALOGUE' : 'À LA UNE');
+      if (activeSection === 'films') {
+        document.getElementById('heroBadge').textContent = item.isTmdb ? 'CINÉMA • TMDB' : 'CINÉMA • À LA UNE';
+      } else {
+        document.getElementById('heroBadge').textContent = item.type === 'tv' ? '● EN DIRECT' : (item.isTmdb ? 'TMDB CATALOGUE' : 'À LA UNE');
+      }
       document.getElementById('heroTitle').textContent = item.title;
       document.getElementById('heroDesc').textContent = item.desc;
       document.getElementById('heroFavBtn').textContent = favorites.includes(item.id) ? '✓ Dans Ma Liste' : '+ Ma Liste';
@@ -824,7 +824,7 @@
       const i = favorites.indexOf(heroItem.id);
       if (i >= 0) favorites.splice(i, 1);
       else favorites.push(heroItem.id);
-      localStorage.setItem('jozzita_fav_v6', JSON.stringify(favorites));
+      localStorage.setItem('jozzita_fav_v7', JSON.stringify(favorites));
       updateHero(heroItem);
       if (activeSection === 'fav') renderRows();
     }
@@ -833,7 +833,13 @@
       activeSection = sec;
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('nav-' + sec).classList.add('active');
+      document.getElementById('rowsContainer').scrollTop = 0;
+      document.querySelector('.main-view').scrollTop = 0;
       renderRows();
+      setTimeout(() => {
+        const first = document.querySelector('.poster-card');
+        if (first) first.focus();
+      }, 150);
     }
 
     function renderRows() {
@@ -860,7 +866,7 @@
         groups[key].push(item);
       });
 
-      const isSingleCategory = activeSection !== 'home';
+      const isFilmsHome = activeSection === 'films';
 
       Object.keys(groups).forEach(rowName => {
         const section = document.createElement('div');
@@ -868,11 +874,11 @@
 
         const header = document.createElement('div');
         header.className = 'row-title';
-        header.innerHTML = `<span>${rowName} (${groups[rowName].length})</span><span class="row-hint">${isSingleCategory ? 'OK = Lire dans VLC' : 'Flèche → pour défiler • OK = Lire'}</span>`;
+        header.innerHTML = `<span>${rowName} (${groups[rowName].length})</span><span class="row-hint">${isFilmsHome ? 'Flèche → pour parcourir • OK = Lire film' : 'Flèche → pour défiler • OK = Lire'}</span>`;
         section.appendChild(header);
 
         const track = document.createElement('div');
-        track.className = `row-track ${isSingleCategory ? 'grid-mode' : ''}`;
+        track.className = 'row-track';
 
         groups[rowName].forEach(item => {
           const card = document.createElement('button');
@@ -899,7 +905,6 @@
       });
     }
 
-    // === LECTURE ===
     function openInVlc(item) {
       if (!item) return;
       currentPlaying = item;
@@ -976,7 +981,6 @@
       }
     });
 
-    // Initialisation M3U + TMDB
     const savedCustom = localStorage.getItem('jozzita_custom_m3u');
     const savedPreset = localStorage.getItem('jozzita_m3u_preset') || 'default';
     if (savedCustom) {
