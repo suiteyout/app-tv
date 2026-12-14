@@ -1,497 +1,670 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TV & Ciné</title>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>jozzita</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #0b0d12; color: #ffffff;
-      height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+      background: #09090b;
+      color: #ffffff;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
     }
 
-    /* Barre supérieure */
-    header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 12px 24px; background: #131720; border-bottom: 1px solid #1f2430; gap: 12px;
+    /* Barre latérale gauche style Netflix TV */
+    .nav-rail {
+      width: 92px;
+      background: linear-gradient(90deg, #000000 0%, rgba(9,9,11,0.92) 100%);
+      border-right: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 0;
+      z-index: 20;
+      transition: width 0.2s ease;
     }
-    .brand { display: flex; align-items: center; gap: 18px; }
-    .logo { font-size: 21px; font-weight: 800; color: #e50914; letter-spacing: 1px; }
-    .nav-tabs { display: flex; gap: 8px; }
-    .nav-tab {
-      background: #1b2130; color: #cbd5e1; border: 2px solid transparent;
-      padding: 8px 18px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer;
+    .nav-rail:focus-within {
+      width: 210px;
+      align-items: flex-start;
+      padding-left: 20px;
     }
-    .nav-tab.active { background: #e50914; color: #fff; }
+    .brand {
+      font-size: 26px;
+      font-weight: 900;
+      color: #e50914;
+      letter-spacing: 1.5px;
+      margin-bottom: 36px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-full { display: none; font-size: 22px; }
+    .nav-rail:focus-within .brand-short { display: none; }
+    .nav-rail:focus-within .brand-full { display: inline; }
 
-    .header-actions { display: flex; gap: 10px; align-items: center; }
-    .search-input {
-      background: #1f2430; border: 2px solid transparent; color: #fff;
-      padding: 8px 16px; border-radius: 20px; width: 210px; font-size: 14px; outline: none;
+    .nav-btn {
+      width: 56px;
+      height: 52px;
+      background: transparent;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      color: #a1a1aa;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 14px;
+      cursor: pointer;
+      transition: 0.15s;
     }
-    .btn {
-      background: #1f2430; color: #fff; border: 2px solid transparent;
-      padding: 8px 15px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer;
+    .nav-rail:focus-within .nav-btn {
+      width: 170px;
+      justify-content: flex-start;
+      padding: 0 14px;
     }
-    .btn-primary { background: #e50914; }
+    .nav-label {
+      display: none;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .nav-rail:focus-within .nav-label { display: inline; }
+    .nav-btn.active {
+      color: #ffffff;
+      background: rgba(255,255,255,0.1);
+    }
+    .nav-btn:focus {
+      outline: none;
+      border-color: #e50914;
+      background: #e50914;
+      color: #ffffff;
+      transform: scale(1.05);
+    }
 
-    /* Focus télécommande Android TV */
-    [tabindex]:focus, input:focus, button:focus {
-      outline: none !important;
-      border-color: #ffffff !important;
-      box-shadow: 0 0 0 3px #e50914 !important;
-      transform: scale(1.03);
-      transition: transform 0.1s ease;
+    /* Zone principale défilante */
+    .main-view {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      padding-bottom: 48px;
+    }
+    .main-view::-webkit-scrollbar { display: none; }
+
+    /* Bannière Hero style Netflix */
+    .hero {
+      position: relative;
+      height: 360px;
+      width: 100%;
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 36px 48px;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, #09090b 18%, rgba(9,9,11,0.55) 55%, rgba(9,9,11,0.15) 100%),
+        linear-gradient(0deg, #09090b 4%, rgba(9,9,11,0) 60%);
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 620px;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: #e50914;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+    .hero-title {
+      font-size: 38px;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 10px;
+      text-shadow: 0 4px 16px rgba(0,0,0,0.8);
+    }
+    .hero-desc {
+      font-size: 15px;
+      color: #d4d4d8;
+      line-height: 1.45;
+      margin-bottom: 20px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .btn-play {
+      background: #ffffff;
+      color: #000000;
+      border: 3px solid transparent;
+      border-radius: 8px;
+      padding: 12px 28px;
+      font-size: 17px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-play:focus {
+      outline: none;
+      background: #e50914;
+      color: #ffffff;
+      border-color: #ffffff;
+      transform: scale(1.06);
+    }
+    .btn-fav-hero {
+      background: rgba(255,255,255,0.18);
+      color: #ffffff;
+      border: 3px solid transparent;
+      border-radius: 8px;
+      padding: 12px 22px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-fav-hero:focus {
+      outline: none;
+      border-color: #ffffff;
+      background: rgba(255,255,255,0.32);
+      transform: scale(1.05);
     }
 
-    /* Mise en page principale */
-    .main-layout { display: flex; flex: 1; overflow: hidden; }
+    /* Rangées horizontales */
+    .rows-container {
+      padding: 0 48px;
+      margin-top: -10px;
+      position: relative;
+      z-index: 5;
+    }
+    .row-section {
+      margin-bottom: 30px;
+    }
+    .row-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 14px;
+      color: #f4f4f5;
+      letter-spacing: 0.3px;
+    }
+    .row-track {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      padding: 8px 4px 14px 4px;
+      scroll-behavior: smooth;
+    }
+    .row-track::-webkit-scrollbar { display: none; }
 
-    /* Colonne gauche : Lecteur */
-    .left-panel {
-      flex: 1.35; display: flex; flex-direction: column; padding: 16px 22px; gap: 12px;
+    /* Cartes Affiches (Films/Séries 2:3 & TV 16:9) */
+    .poster-card {
+      flex: 0 0 auto;
+      width: 175px;
+      height: 255px;
+      border-radius: 10px;
+      background: #18181b;
+      border: 3px solid transparent;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      text-align: left;
+      color: #fff;
     }
-    .player-box {
-      background: #000; border-radius: 12px; overflow: hidden;
-      border: 2px solid #222938; position: relative; aspect-ratio: 16 / 9; width: 100%;
+    .poster-card.tv-card {
+      width: 245px;
+      height: 145px;
     }
-    video { width: 100%; height: 100%; display: block; background: #000; }
-    .now-playing {
-      display: flex; justify-content: space-between; align-items: center;
-      background: #161b26; padding: 12px 16px; border-radius: 10px; border: 1px solid #222938;
+    .poster-card:focus {
+      outline: none;
+      transform: scale(1.09);
+      border-color: #e50914;
+      box-shadow: 0 12px 28px rgba(229, 9, 20, 0.45);
+      z-index: 10;
     }
-    .now-playing strong { font-size: 17px; display: block; }
-    .now-playing span { font-size: 13px; color: #9aa5b4; }
-    .bar-btns { display: flex; gap: 8px; }
+    .poster-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .poster-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0.05) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 12px;
+    }
+    .live-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: #e50914;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.8px;
+    }
+    .poster-title {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 3px;
+    }
+    .poster-meta {
+      font-size: 12px;
+      color: #a1a1aa;
+    }
 
-    /* Filtres / Catégories */
-    .categories { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip {
-      background: #1b2130; border: 2px solid #2a3245; color: #e2e8f0;
-      padding: 7px 14px; border-radius: 20px; font-size: 13px; cursor: pointer;
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 32px;
+      background: rgba(24, 24, 27, 0.96);
+      border-left: 4px solid #e50914;
+      color: #fff;
+      padding: 14px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 100;
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
     }
-    .chip.active { background: #e50914; border-color: #e50914; color: #fff; font-weight: 700; }
-
-    /* Colonne droite : Catalogue / Liste */
-    .right-panel {
-      flex: 1; background: #11151e; border-left: 1px solid #1f2430;
-      display: flex; flex-direction: column; overflow: hidden;
-    }
-    .list-header {
-      padding: 12px 18px; font-size: 15px; font-weight: 700;
-      border-bottom: 1px solid #1f2430; background: #151a24;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .item-list {
-      flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .media-item {
-      display: flex; align-items: center; gap: 12px;
-      background: #181e2c; border: 2px solid #232b3d; border-radius: 10px;
-      padding: 9px 12px; cursor: pointer;
-    }
-    .media-item.playing { border-color: #e50914; background: #24151c; }
-    .media-item img {
-      width: 54px; height: 42px; object-fit: cover; background: #0b0d12;
-      border-radius: 6px;
-    }
-    .media-item.tv-mode img { object-fit: contain; padding: 2px; }
-    .media-info { flex: 1; min-width: 0; }
-    .media-title {
-      font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .media-sub { font-size: 12px; color: #8b95a5; margin-top: 2px; }
-    .badge {
-      font-size: 11px; font-weight: 700; color: #4ade80; background: rgba(74, 222, 128, 0.12);
-      padding: 3px 8px; border-radius: 6px;
-    }
-    .badge.vod { color: #60a5fa; background: rgba(96, 165, 250, 0.15); }
+    .toast.show { opacity: 1; }
+    #native-player { position: fixed; inset: 0; z-index: 9999; pointer-events: none; }
   </style>
 </head>
 <body>
+  <div id="native-player"></div>
 
-  <header>
+  <!-- Menu latéral gauche -->
+  <nav class="nav-rail">
     <div class="brand">
-      <div class="logo">TV</div>
-      <div class="nav-tabs">
-        <button class="nav-tab active" id="tab-tv" tabindex="0" onclick="switchMode('tv')">📺 TV en direct</button>
-        <button class="nav-tab" id="tab-movies" tabindex="0" onclick="switchMode('movies')">🎬 Films</button>
-        <button class="nav-tab" id="tab-series" tabindex="0" onclick="switchMode('series')">🎞️ Séries</button>
-      </div>
+      <span class="brand-short">J</span>
+      <span class="brand-full">JOZZITA</span>
     </div>
-    <div class="header-actions">
-      <input type="text" id="search" class="search-input" placeholder="Rechercher..." oninput="filterItems()">
-      <button class="btn btn-primary" tabindex="0" onclick="addCustomMenu()">+ Ajouter M3U / Lien</button>
-    </div>
-  </header>
+    <button class="nav-btn active" id="nav-home" onclick="setSection('home')">
+      <span>🏠</span><span class="nav-label">Accueil</span>
+    </button>
+    <button class="nav-btn" id="nav-tv" onclick="setSection('tv')">
+      <span>📺</span><span class="nav-label">Direct TV</span>
+    </button>
+    <button class="nav-btn" id="nav-films" onclick="setSection('films')">
+      <span>🎬</span><span class="nav-label">Films</span>
+    </button>
+    <button class="nav-btn" id="nav-series" onclick="setSection('series')">
+      <span>🎞️</span><span class="nav-label">Séries</span>
+    </button>
+    <button class="nav-btn" id="nav-fav" onclick="setSection('fav')">
+      <span>❤️</span><span class="nav-label">Ma Liste</span>
+    </button>
+  </nav>
 
-  <div class="main-layout">
-    <!-- Gauche : Lecteur vidéo + Catégories -->
-    <div class="left-panel">
-      <div class="player-box" tabindex="0" onclick="toggleFullscreen()">
-        <video id="videoPlayer" controls playsinline></video>
-      </div>
-
-      <div class="now-playing">
-        <div>
-          <strong id="currentTitle">Choisissez une chaîne, un film ou une série</strong>
-          <span id="currentStatus">Prêt • Flèches télécommande + OK</span>
+  <!-- Contenu principal -->
+  <main class="main-view" id="mainView">
+    <section class="hero" id="heroBanner">
+      <div class="hero-content">
+        <span class="hero-badge" id="heroBadge">À LA UNE</span>
+        <h1 class="hero-title" id="heroTitle">Sintel</h1>
+        <p class="hero-desc" id="heroDesc">Une jeune guerrière parcourt un monde fantastique périlleux à la recherche d'un petit dragon qu'elle a recueilli et perdu.</p>
+        <div class="hero-actions">
+          <button class="btn-play" id="heroPlayBtn" onclick="playHero()">▶ Lecture</button>
+          <button class="btn-fav-hero" id="heroFavBtn" onclick="toggleHeroFav()">+ Ma Liste</button>
         </div>
-        <div class="bar-btns">
-          <button class="btn" tabindex="0" onclick="playNext()">⏭ Suivant</button>
-          <button class="btn" tabindex="0" onclick="toggleFullscreen()">⛶ Plein écran</button>
-          <button class="btn" id="favBtn" tabindex="0" onclick="toggleFavorite()">☆ Favori</button>
-        </div>
       </div>
+    </section>
 
-      <div class="categories" id="categoryBar"></div>
-    </div>
+    <div class="rows-container" id="rowsContainer"></div>
+  </main>
 
-    <!-- Droite : Liste -->
-    <div class="right-panel">
-      <div class="list-header">
-        <span id="listTitle">Chargement...</span>
-      </div>
-      <div class="item-list" id="itemList"></div>
-    </div>
-  </div>
+  <div class="toast" id="toast">Prêt</div>
 
   <script>
-    const defaultLogo = "https://images.unsplash.com/photo-1593784991095-a205069470b6?w=200&q=80";
-    const video = document.getElementById('videoPlayer');
-    const itemList = document.getElementById('itemList');
-    const categoryBar = document.getElementById('categoryBar');
-    const currentTitle = document.getElementById('currentTitle');
-    const currentStatus = document.getElementById('currentStatus');
-    const listTitle = document.getElementById('listTitle');
-    const favBtn = document.getElementById('favBtn');
+    const ITEMS = [
+      // FILMS (avec affiches cinéma)
+      {
+        id: "sintel",
+        type: "films",
+        row: "Films Populaires",
+        title: "Sintel",
+        meta: "2010 • Fantastique • HD",
+        desc: "Une jeune guerrière entreprend un voyage périlleux à travers des terres glacées pour retrouver son compagnon dragon.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Sintel_poster.jpg/500px-Sintel_poster.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Sintel_poster.jpg/1024px-Sintel_poster.jpg",
+        url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"
+      },
+      {
+        id: "tears-of-steel",
+        type: "films",
+        row: "Films Populaires",
+        title: "Tears of Steel",
+        meta: "2012 • Science-Fiction • HD",
+        desc: "Dans un futur post-apocalyptique à Amsterdam, une équipe de scientifiques tente de sauver le monde d'une armée de robots.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Tears_of_Steel_poster.jpg/500px-Tears_of_Steel_poster.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Tears_of_Steel_poster.jpg/1024px-Tears_of_Steel_poster.jpg",
+        url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
+      },
+      {
+        id: "big-buck-bunny",
+        type: "films",
+        row: "Films Populaires",
+        title: "Big Buck Bunny",
+        meta: "2008 • Animation • Full HD",
+        desc: "Un lapin géant au grand cœur décide de donner une leçon mémorable à trois rongeurs turbulents de la forêt.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/500px-Big_buck_bunny_poster_big.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/1024px-Big_buck_bunny_poster_big.jpg",
+        url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+      },
+      {
+        id: "charade-1963",
+        type: "films",
+        row: "Classiques du Cinéma",
+        title: "Charade",
+        meta: "1963 • Thriller • Cary Grant",
+        desc: "À Paris, une jeune veuve est pourchassée par trois hommes qui veulent récupérer une fortune cachée par son défunt mari.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Charade_%281963_film_poster%29.jpg/500px-Charade_%281963_film_poster%29.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Charade_%281963_film_poster%29.jpg/1024px-Charade_%281963_film_poster%29.jpg",
+        url: "https://archive.org/download/Charade_1963/Charade_1963_512kb.mp4"
+      },
+      {
+        id: "night-dead",
+        type: "films",
+        row: "Classiques du Cinéma",
+        title: "La Nuit des Morts-Vivants",
+        meta: "1968 • Horreur Culte",
+        desc: "Sept personnes se barricadent dans une ferme isolée de Pennsylvanie alors que les morts reviennent à la vie.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Night_of_the_Living_Dead_%281968%29_theatrical_poster.jpg/500px-Night_of_the_Living_Dead_%281968%29_theatrical_poster.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Night_of_the_Living_Dead_%281968%29_theatrical_poster.jpg/1024px-Night_of_the_Living_Dead_%281968%29_theatrical_poster.jpg",
+        url: "https://archive.org/download/night_of_the_living_dead/night_of_the_living_dead_512kb.mp4"
+      },
+      {
+        id: "the-general",
+        type: "films",
+        row: "Classiques du Cinéma",
+        title: "Le Mécano de la General",
+        meta: "1926 • Action & Comédie",
+        desc: "Un conducteur de locomotive se lance seul à la poursuite de son train volé par des espions pendant la guerre.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/The_General_%281926%29_poster.jpg/500px-The_General_%281926%29_poster.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/The_General_%281926%29_poster.jpg/1024px-The_General_%281926%29_poster.jpg",
+        url: "https://archive.org/download/TheGeneral1926/The_General_512kb.mp4"
+      },
 
-    let hls = null;
-    let currentMode = 'tv';
-    let allItems = [];
-    let currentIndex = -1;
-    let activeItem = null;
-    let favorites = JSON.parse(localStorage.getItem('media_favs') || '[]');
-    let customLinks = JSON.parse(localStorage.getItem('media_custom') || '[]');
+      // SÉRIES
+      {
+        id: "sherlock-1",
+        type: "series",
+        row: "Séries Rétro & Cultes",
+        title: "Sherlock Holmes",
+        meta: "S1 • Ép. 1 • Policier",
+        desc: "Le célèbre détective de Baker Street enquête sur une série de meurtres mystérieux à Londres.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/The_Woman_in_Green_%281945_poster%29.jpg/500px-The_Woman_in_Green_%281945_poster%29.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/The_Woman_in_Green_%281945_poster%29.jpg/1024px-The_Woman_in_Green_%281945_poster%29.jpg",
+        url: "https://archive.org/download/SherlockHolmes_201408/Sherlock_Holmes_-_The_Woman_in_Green_512kb.mp4"
+      },
+      {
+        id: "flash-gordon",
+        type: "series",
+        row: "Séries Rétro & Cultes",
+        title: "Flash Gordon",
+        meta: "S1 • Ép. 1 • Science-Fiction",
+        desc: "Flash Gordon s'envole vers la planète Mongo pour affronter l'impitoyable empereur Ming.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Flash_Gordon_Conquers_the_Universe_poster.jpg/500px-Flash_Gordon_Conquers_the_Universe_poster.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Flash_Gordon_Conquers_the_Universe_poster.jpg/1024px-Flash_Gordon_Conquers_the_Universe_poster.jpg",
+        url: "https://archive.org/download/FlashGordonConquersTheUniverse1940/Flash_Gordon_Conquers_the_Universe_Ep01_512kb.mp4"
+      },
+      {
+        id: "bonanza-1",
+        type: "series",
+        row: "Séries Rétro & Cultes",
+        title: "Bonanza",
+        meta: "S1 • Ép. 1 • Western",
+        desc: "La famille Cartwright défend son vaste ranch du Nevada contre les hors-la-loi.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Bonanza_cast_1961.jpg/500px-Bonanza_cast_1961.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Bonanza_cast_1961.jpg/1024px-Bonanza_cast_1961.jpg",
+        url: "https://archive.org/download/Bonanza-A_Rose_for_Lotta/Bonanza_-_A_Rose_for_Lotta_512kb.mp4"
+      },
 
-    // Sources TV stables (Pluto TV, Samsung TV Plus, Rakuten, iptv-org)
-    const tvSources = [
-      { label: "🔥 TV Stable FR (Pluto)", url: "https://i.mjh.nz/PlutoTV/fr.m3u8" },
-      { label: "📡 Samsung TV+ FR", url: "https://i.mjh.nz/SamsungTVPlus/fr.m3u8" },
-      { label: "🇩🇿 Algérie", url: "https://iptv-org.github.io/iptv/countries/dz.m3u" },
-      { label: "🇫🇷 France / FR", url: "https://iptv-org.github.io/iptv/languages/fra.m3u" },
-      { label: "🌍 Chaînes Arabes", url: "https://iptv-org.github.io/iptv/languages/ara.m3u" },
-      { label: "⚽ Sport", url: "https://iptv-org.github.io/iptv/categories/sports.m3u" },
-      { label: "📰 Infos", url: "https://iptv-org.github.io/iptv/categories/news.m3u" }
+      // CHAÎNES TV EN DIRECT
+      {
+        id: "f24-fr",
+        type: "tv",
+        row: "Chaînes TV en Direct",
+        title: "France 24 Français",
+        meta: "Info Internationale • Direct",
+        desc: "L'actualité internationale en continu, journaux télévisés, débats et reportages en français.",
+        poster: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1200&q=80",
+        url: "https://live.france24.com/hls/live/2037179-b/F24_FR_HI_HLS/master.m3u8"
+      },
+      {
+        id: "f24-ar",
+        type: "tv",
+        row: "Chaînes TV en Direct",
+        title: "France 24 Arabe",
+        meta: "Info Internationale • Direct",
+        desc: "Toute l'actualité du Maghreb, du Moyen-Orient et du monde en direct en langue arabe.",
+        poster: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=1200&q=80",
+        url: "https://live.france24.com/hls/live/2037222-b/F24_AR_HI_HLS/master.m3u8"
+      },
+      {
+        id: "aljazeera-ar",
+        type: "tv",
+        row: "Chaînes TV en Direct",
+        title: "Al Jazeera Arabe",
+        meta: "Actualités • Direct",
+        desc: "Éditions d'information en direct, analyses politiques et documentaires.",
+        poster: "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=1200&q=80",
+        url: "https://live-hls-web-aja.getaj.net/AJA/index.m3u8"
+      },
+      {
+        id: "skynews-ar",
+        type: "tv",
+        row: "Chaînes TV en Direct",
+        title: "Sky News Arabia",
+        meta: "Actualités • Direct HD",
+        desc: "Couverture en direct des événements internationaux et régionaux.",
+        poster: "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80",
+        url: "https://stream.skynewsarabia.com/hls/sna_720.m3u8"
+      },
+      {
+        id: "arte-fr",
+        type: "tv",
+        row: "Chaînes TV en Direct",
+        title: "Arte Français",
+        meta: "Culture & Documentaires • Direct",
+        desc: "Cinéma d'auteur, grands documentaires, concerts et découvertes culturelles.",
+        poster: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80",
+        url: "https://artesimulcast.akamaized.net/hls/live/2031003/artelive_fr/index.m3u8"
+      },
+      {
+        id: "redbull-tv",
+        type: "tv",
+        row: "Chaînes TV en Direct",
+        title: "Red Bull TV",
+        meta: "Sport Extrême • Direct HD",
+        desc: "Compétitions sportives, sports mécaniques, glisse et événements en direct.",
+        poster: "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1200&q=80",
+        url: "https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8"
+      }
     ];
 
-    // Catégories Films libres de droits (Internet Archive)
-    const movieSources = [
-      { label: "🎬 Classiques Cinéma", query: "collection:(feature_films) AND mediatype:(movies)" },
-      { label: "🚀 Science-Fiction", query: "collection:(SciFi_Horror) AND mediatype:(movies)" },
-      { label: "🤠 Action & Western", query: "subject:(western) AND collection:(feature_films)" },
-      { label: "😂 Comédie", query: "subject:(comedy) AND collection:(feature_films)" },
-      { label: "🌍 Documentaires", query: "collection:(opensource_movies) AND subject:(documentary)" }
-    ];
+    let activeSection = 'home';
+    let heroItem = ITEMS[0];
+    let favorites = JSON.parse(localStorage.getItem('jozzita_netflix_favs') || '[]');
 
-    // Catégories Séries & Animation libres de droits (Internet Archive)
-    const seriesSources = [
-      { label: "📺 Séries TV Classiques", query: "collection:(classic_tv) AND mediatype:(movies)" },
-      { label: "🎨 Dessins Animés & Anime", query: "collection:(classic_cartoons) AND mediatype:(movies)" },
-      { label: "🕵️ Policier & Suspense", query: "collection:(classic_tv) AND (sherlock OR dragnet OR hitchcock)" }
-    ];
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+    }
 
-    function toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        if (video.requestFullscreen) video.requestFullscreen();
+    function updateHero(item) {
+      heroItem = item;
+      document.getElementById('heroBanner').style.backgroundImage = `url('${item.backdrop}')`;
+      document.getElementById('heroBadge').textContent = item.type === 'tv' ? '● EN DIRECT' : 'À LA UNE';
+      document.getElementById('heroTitle').textContent = item.title;
+      document.getElementById('heroDesc').textContent = item.desc;
+      const isFav = favorites.includes(item.id);
+      document.getElementById('heroFavBtn').textContent = isFav ? '✓ Dans Ma Liste' : '+ Ma Liste';
+    }
+
+    function playHero() {
+      if (heroItem) launchNativeVideo(heroItem);
+    }
+
+    function toggleHeroFav() {
+      if (!heroItem) return;
+      const idx = favorites.indexOf(heroItem.id);
+      if (idx >= 0) {
+        favorites.splice(idx, 1);
+        showToast(`Retiré de Ma Liste : ${heroItem.title}`);
       } else {
-        if (document.exitFullscreen) document.exitFullscreen();
+        favorites.push(heroItem.id);
+        showToast(`Ajouté à Ma Liste : ${heroItem.title}`);
       }
+      localStorage.setItem('jozzita_netflix_favs', JSON.stringify(favorites));
+      updateHero(heroItem);
+      if (activeSection === 'fav') renderRows();
     }
 
-    function updateFavBtn() {
-      if (!activeItem) return;
-      const exists = favorites.some(f => f.id === activeItem.id);
-      favBtn.textContent = exists ? "★ Enregistré" : "☆ Favori";
+    function setSection(sec) {
+      activeSection = sec;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('nav-' + sec).classList.add('active');
+      renderRows();
     }
 
-    function toggleFavorite() {
-      if (!activeItem) return;
-      const idx = favorites.findIndex(f => f.id === activeItem.id);
-      if (idx >= 0) favorites.splice(idx, 1);
-      else favorites.unshift(activeItem);
-      localStorage.setItem('media_favs', JSON.stringify(favorites));
-      updateFavBtn();
-    }
+    function renderRows() {
+      const container = document.getElementById('rowsContainer');
+      container.innerHTML = '';
 
-    function switchMode(mode) {
-      currentMode = mode;
-      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-      document.getElementById('tab-' + mode).classList.add('active');
-      document.getElementById('search').value = "";
-      renderCategories();
-    }
+      let filtered = ITEMS;
+      if (activeSection === 'tv') filtered = ITEMS.filter(i => i.type === 'tv');
+      if (activeSection === 'films') filtered = ITEMS.filter(i => i.type === 'films');
+      if (activeSection === 'series') filtered = ITEMS.filter(i => i.type === 'series');
+      if (activeSection === 'fav') filtered = ITEMS.filter(i => favorites.includes(i.id));
 
-    function renderCategories() {
-      categoryBar.innerHTML = "";
-      let list = [];
-      if (currentMode === 'tv') list = tvSources;
-      else if (currentMode === 'movies') list = movieSources;
-      else list = seriesSources;
-
-      list.forEach((src, i) => {
-        const chip = document.createElement('div');
-        chip.className = 'chip' + (i === 0 ? ' active' : '');
-        chip.tabIndex = 0;
-        chip.textContent = src.label;
-        chip.onclick = () => {
-          setActiveChip(chip);
-          if (currentMode === 'tv') loadM3U(src.url, src.label);
-          else loadArchive(src.query, src.label);
-        };
-        chip.onkeydown = (e) => { if (e.key === 'Enter') chip.click(); };
-        categoryBar.appendChild(chip);
-      });
-
-      // Boutons Favoris & Mes Liens toujours accessibles
-      const favChip = document.createElement('div');
-      favChip.className = 'chip';
-      favChip.tabIndex = 0;
-      favChip.textContent = '★ Favoris';
-      favChip.onclick = () => {
-        setActiveChip(favChip);
-        allItems = favorites;
-        listTitle.textContent = `Mes Favoris (${favorites.length})`;
-        renderList(favorites);
-      };
-      categoryBar.appendChild(favChip);
-
-      const customChip = document.createElement('div');
-      customChip.className = 'chip';
-      customChip.tabIndex = 0;
-      customChip.textContent = '➕ Mes Liens';
-      customChip.onclick = () => {
-        setActiveChip(customChip);
-        allItems = customLinks;
-        listTitle.textContent = `Mes Liens Ajoutés (${customLinks.length})`;
-        renderList(customLinks);
-      };
-      categoryBar.appendChild(customChip);
-
-      // Charger automatiquement la première catégorie
-      if (currentMode === 'tv') loadM3U(tvSources[0].url, tvSources[0].label);
-      else if (currentMode === 'movies') loadArchive(movieSources[0].query, movieSources[0].label);
-      else loadArchive(seriesSources[0].query, seriesSources[0].label);
-    }
-
-    function setActiveChip(el) {
-      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-      if (el) el.classList.add('active');
-    }
-
-    // Chargement chaînes TV M3U
-    async function loadM3U(url, label) {
-      listTitle.textContent = `${label} (chargement...)`;
-      itemList.innerHTML = "<p style='color:#8b95a5;padding:12px;'>Chargement des chaînes TV...</p>";
-
-      try {
-        const res = await fetch(url);
-        const text = await res.text();
-        const lines = text.split('\n');
-        const parsed = [];
-        let cur = {};
-
-        lines.forEach(line => {
-          line = line.trim();
-          if (line.startsWith('#EXTINF:')) {
-            const name = line.split(',')[1];
-            const logo = line.match(/tvg-logo="([^"]+)"/);
-            const group = line.match(/group-title="([^"]+)"/);
-            cur = {
-              type: 'tv',
-              title: name ? name.trim() : "Chaîne TV",
-              sub: group ? group[1] : "TV en direct",
-              logo: logo ? logo[1] : defaultLogo
-            };
-          } else if (line.startsWith('http')) {
-            cur.url = line;
-            cur.id = line;
-            parsed.push(cur);
-            cur = {};
-          }
-        });
-
-        allItems = parsed;
-        listTitle.textContent = `${label} (${allItems.length})`;
-        renderList(allItems.slice(0, 200));
-      } catch (e) {
-        itemList.innerHTML = "<p style='color:#e50914;padding:12px;'>Impossible de charger cette liste.</p>";
-      }
-    }
-
-    // Chargement Films & Séries libres de droits (Internet Archive)
-    async function loadArchive(query, label) {
-      listTitle.textContent = `${label} (chargement...)`;
-      itemList.innerHTML = "<p style='color:#8b95a5;padding:12px;'>Recherche dans le catalogue libre de droits...</p>";
-
-      try {
-        const api = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}&fl[]=identifier,title,year,downloads&sort[]=downloads+desc&rows=60&page=1&output=json`;
-        const res = await fetch(api);
-        const data = await res.json();
-        const docs = (data.response && data.response.docs) || [];
-
-        allItems = docs.map(d => ({
-          type: 'vod',
-          id: d.identifier,
-          identifier: d.identifier,
-          title: d.title || d.identifier,
-          sub: d.year ? `Année : ${d.year} • Libre de droits` : "Vidéo libre de droits",
-          logo: `https://archive.org/services/img/${d.identifier}`
-        }));
-
-        listTitle.textContent = `${label} (${allItems.length})`;
-        renderList(allItems);
-      } catch (e) {
-        itemList.innerHTML = "<p style='color:#e50914;padding:12px;'>Erreur de connexion au catalogue.</p>";
-      }
-    }
-
-    // Lecture vidéo (TV directe ou résolution MP4 Internet Archive)
-    async function playItem(item, index, el) {
-      activeItem = item;
-      currentIndex = index;
-      updateFavBtn();
-      currentTitle.textContent = item.title;
-      currentStatus.textContent = "Préparation de la lecture...";
-
-      document.querySelectorAll('.media-item').forEach(i => i.classList.remove('playing'));
-      if (el) el.classList.add('playing');
-
-      if (hls) {
-        hls.destroy();
-        hls = null;
-      }
-
-      let streamUrl = item.url;
-
-      // Si c'est un film ou une série Internet Archive, récupérer son fichier MP4 direct
-      if (item.type === 'vod' && !streamUrl) {
-        try {
-          const metaRes = await fetch(`https://archive.org/metadata/${item.identifier}`);
-          const meta = await metaRes.json();
-          const mp4 = (meta.files || []).find(f => f.name && f.name.toLowerCase().endsWith('.mp4'));
-          if (mp4) {
-            streamUrl = `https://archive.org/download/${item.identifier}/${encodeURIComponent(mp4.name)}`;
-            item.url = streamUrl;
-          } else {
-            currentStatus.textContent = "Aucun fichier MP4 disponible pour ce titre — essayez le suivant";
-            return;
-          }
-        } catch (e) {
-          currentStatus.textContent = "Erreur lors de la récupération de la vidéo";
-          return;
-        }
-      }
-
-      if (streamUrl.includes('.m3u8') && Hls.isSupported()) {
-        hls = new Hls();
-        hls.loadSource(streamUrl);
-        hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          video.play();
-          currentStatus.textContent = "En direct • Appuyez sur OK sur l'écran pour le plein écran";
-        });
-        hls.on(Hls.Events.ERROR, (event, data) => {
-          if (data.fatal) {
-            currentStatus.textContent = "Chaîne hors ligne — cliquez sur ⏭ Suivant";
-          }
-        });
-      } else {
-        video.src = streamUrl;
-        video.play().then(() => {
-          currentStatus.textContent = item.type === 'tv' ? "En direct" : "Lecture vidéo • Plein écran disponible";
-        }).catch(() => {
-          currentStatus.textContent = "Flux indisponible — cliquez sur ⏭ Suivant";
-        });
-      }
-    }
-
-    function playNext() {
-      if (allItems.length === 0) return;
-      const nextIdx = (currentIndex + 1) % allItems.length;
-      const domItems = document.querySelectorAll('.media-item');
-      playItem(allItems[nextIdx], nextIdx, domItems[nextIdx] || null);
-    }
-
-    function addCustomMenu() {
-      const choice = prompt("1 = Ajouter une chaîne / vidéo (.m3u8 ou .mp4)\n2 = Charger une liste M3U complète (URL)");
-      if (choice === "1") {
-        const title = prompt("Nom de la chaîne ou du film :");
-        if (!title) return;
-        const url = prompt("Lien vidéo (.m3u8 ou .mp4) :");
-        if (!url || !url.startsWith("http")) return;
-        const item = {
-          type: url.includes('.m3u8') ? 'tv' : 'vod',
-          id: url.trim(),
-          title: title.trim(),
-          sub: "Lien personnel",
-          url: url.trim(),
-          logo: defaultLogo
-        };
-        customLinks.unshift(item);
-        localStorage.setItem('media_custom', JSON.stringify(customLinks));
-        allItems = customLinks;
-        listTitle.textContent = `Mes Liens Ajoutés (${customLinks.length})`;
-        renderList(customLinks);
-        playItem(item, 0, null);
-      } else if (choice === "2") {
-        const m3u = prompt("URL de votre playlist M3U :");
-        if (m3u && m3u.startsWith("http")) {
-          loadM3U(m3u.trim(), "Ma Playlist M3U");
-        }
-      }
-    }
-
-    function renderList(items) {
-      itemList.innerHTML = "";
-      if (!items || items.length === 0) {
-        itemList.innerHTML = "<p style='color:#8b95a5;padding:12px;'>Aucun résultat trouvé.</p>";
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="row-section"><div class="row-title">Votre liste est vide</div><p style="color:#a1a1aa">Appuyez sur "+ Ma Liste" sur un film ou une chaîne pour l'ajouter ici.</p></div>`;
         return;
       }
 
-      items.forEach((item, index) => {
-        const div = document.createElement('div');
-        div.className = 'media-item ' + (item.type === 'tv' ? 'tv-mode' : '');
-        div.tabIndex = 0;
-        div.innerHTML = `
-          <img src="${item.logo}" onerror="this.src='${defaultLogo}'" loading="lazy">
-          <div class="media-info">
-            <div class="media-title">${index + 1}. ${item.title}</div>
-            <div class="media-sub">${item.sub}</div>
-          </div>
-          <div class="badge ${item.type === 'vod' ? 'vod' : ''}">${item.type === 'tv' ? 'LIVE' : 'VIDÉO'}</div>
-        `;
-        div.onclick = () => playItem(item, index, div);
-        div.onkeydown = (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            playItem(item, index, div);
-          }
-        };
-        itemList.appendChild(div);
+      updateHero(filtered[0]);
+
+      // Regrouper par rangée (row)
+      const groups = {};
+      filtered.forEach(item => {
+        const rowName = activeSection === 'fav' ? 'Ma Liste enregistrée' : item.row;
+        if (!groups[rowName]) groups[rowName] = [];
+        groups[rowName].push(item);
+      });
+
+      Object.keys(groups).forEach(rowName => {
+        const section = document.createElement('div');
+        section.className = 'row-section';
+
+        const title = document.createElement('div');
+        title.className = 'row-title';
+        title.textContent = rowName;
+        section.appendChild(title);
+
+        const track = document.createElement('div');
+        track.className = 'row-track';
+
+        groups[rowName].forEach(item => {
+          const card = document.createElement('button');
+          card.className = `poster-card ${item.type === 'tv' ? 'tv-card' : ''}`;
+          card.innerHTML = `
+            <img class="poster-img" src="${item.poster}" alt="${item.title}" loading="lazy" />
+            ${item.type === 'tv' ? '<span class="live-pill">LIVE</span>' : ''}
+            <div class="poster-overlay">
+              <div class="poster-title">${item.title}</div>
+              <div class="poster-meta">${item.meta}</div>
+            </div>
+          `;
+          card.onfocus = () => {
+            updateHero(item);
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+          };
+          card.onclick = () => launchNativeVideo(item);
+          track.appendChild(card);
+        });
+
+        section.appendChild(track);
+        container.appendChild(section);
       });
     }
 
-    function filterItems() {
-      const q = document.getElementById('search').value.toLowerCase().trim();
-      const filtered = allItems.filter(i => i.title.toLowerCase().includes(q));
-      renderList(filtered.slice(0, 200));
+    async function launchNativeVideo(item) {
+      showToast(`Lancement de ${item.title}...`);
+      const plugins = window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins : null;
+
+      if (plugins && plugins.CapacitorVideoPlayer) {
+        try {
+          await plugins.CapacitorVideoPlayer.initPlayer({
+            mode: 'fullscreen',
+            url: item.url,
+            playerId: 'native-player',
+            componentTag: 'div',
+            title: item.title,
+            exitOnEnd: true,
+            loopOnEnd: false,
+            bkmodeEnabled: false,
+            pipEnabled: false,
+            showControls: true,
+            displayMode: 'landscape'
+          });
+        } catch (err) {
+          showToast(`Erreur lecture : ${err && err.message ? err.message : err}`);
+        }
+      } else {
+        window.location.href = `intent:${item.url}#Intent;type=video/*;end`;
+      }
     }
 
-    // Démarrage sur la TV en direct (sources stables)
-    switchMode('tv');
+    renderRows();
+    setTimeout(() => {
+      const firstCard = document.querySelector('.poster-card');
+      if (firstCard) firstCard.focus();
+    }, 250);
   </script>
 </body>
 </html>
