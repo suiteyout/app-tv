@@ -4,311 +4,271 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>jozzita</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: #09090b;
       color: #ffffff;
-      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
       display: flex;
       height: 100vh;
       overflow: hidden;
       user-select: none;
     }
 
-    /* Barre latérale gauche style Netflix TV */
+    /* Barre latérale gauche style Netflix */
     .nav-rail {
-      width: 92px;
-      background: linear-gradient(90deg, #000000 0%, rgba(9,9,11,0.92) 100%);
-      border-right: 1px solid rgba(255,255,255,0.06);
+      width: 88px;
+      background: #000000;
+      border-right: 1px solid rgba(255,255,255,0.08);
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 28px 0;
+      padding: 24px 0;
       z-index: 20;
       transition: width 0.2s ease;
     }
     .nav-rail:focus-within {
-      width: 210px;
+      width: 215px;
       align-items: flex-start;
-      padding-left: 20px;
+      padding-left: 18px;
     }
     .brand {
       font-size: 26px;
       font-weight: 900;
       color: #e50914;
       letter-spacing: 1.5px;
-      margin-bottom: 36px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      margin-bottom: 32px;
     }
     .brand-full { display: none; font-size: 22px; }
     .nav-rail:focus-within .brand-short { display: none; }
     .nav-rail:focus-within .brand-full { display: inline; }
 
     .nav-btn {
-      width: 56px;
-      height: 52px;
+      width: 54px;
+      height: 50px;
       background: transparent;
       border: 2px solid transparent;
-      border-radius: 12px;
+      border-radius: 10px;
       color: #a1a1aa;
-      font-size: 20px;
+      font-size: 19px;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 14px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       cursor: pointer;
-      transition: 0.15s;
     }
     .nav-rail:focus-within .nav-btn {
-      width: 170px;
+      width: 175px;
       justify-content: flex-start;
       padding: 0 14px;
     }
-    .nav-label {
-      display: none;
-      font-size: 16px;
-      font-weight: 600;
-    }
+    .nav-label { display: none; font-size: 15px; font-weight: 700; }
     .nav-rail:focus-within .nav-label { display: inline; }
-    .nav-btn.active {
-      color: #ffffff;
-      background: rgba(255,255,255,0.1);
-    }
+    .nav-btn.active { color: #fff; background: rgba(255,255,255,0.12); }
     .nav-btn:focus {
       outline: none;
       border-color: #e50914;
       background: #e50914;
-      color: #ffffff;
-      transform: scale(1.05);
+      color: #fff;
+      transform: scale(1.04);
     }
 
-    /* Zone principale défilante */
+    /* Zone principale */
     .main-view {
       flex: 1;
       overflow-y: auto;
       overflow-x: hidden;
-      scroll-behavior: smooth;
       padding-bottom: 48px;
     }
     .main-view::-webkit-scrollbar { display: none; }
 
-    /* Bannière Hero style Netflix */
+    /* Hero Banner */
     .hero {
       position: relative;
-      height: 360px;
+      height: 310px;
       width: 100%;
       background-size: cover;
       background-position: center;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 36px 48px;
+      padding: 28px 42px;
     }
     .hero::before {
       content: "";
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(90deg, #09090b 18%, rgba(9,9,11,0.55) 55%, rgba(9,9,11,0.15) 100%),
-        linear-gradient(0deg, #09090b 4%, rgba(9,9,11,0) 60%);
+        linear-gradient(90deg, #09090b 20%, rgba(9,9,11,0.6) 60%, rgba(9,9,11,0.15) 100%),
+        linear-gradient(0deg, #09090b 5%, rgba(9,9,11,0) 65%);
     }
-    .hero-content {
-      position: relative;
-      z-index: 2;
-      max-width: 620px;
-    }
+    .hero-content { position: relative; z-index: 2; max-width: 640px; }
     .hero-badge {
       display: inline-block;
       background: #e50914;
       color: #fff;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
-      letter-spacing: 1px;
       padding: 4px 10px;
       border-radius: 4px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       text-transform: uppercase;
     }
-    .hero-title {
-      font-size: 38px;
-      font-weight: 900;
-      line-height: 1.1;
-      margin-bottom: 10px;
-      text-shadow: 0 4px 16px rgba(0,0,0,0.8);
-    }
+    .hero-title { font-size: 34px; font-weight: 900; margin-bottom: 8px; }
     .hero-desc {
-      font-size: 15px;
+      font-size: 14px;
       color: #d4d4d8;
-      line-height: 1.45;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .hero-actions {
-      display: flex;
-      gap: 14px;
-      align-items: center;
-    }
-    .btn-play {
-      background: #ffffff;
-      color: #000000;
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn-hero {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
       border: 3px solid transparent;
       border-radius: 8px;
-      padding: 12px 28px;
-      font-size: 17px;
+      padding: 10px 20px;
+      font-size: 15px;
       font-weight: 800;
-      display: flex;
-      align-items: center;
-      gap: 10px;
       cursor: pointer;
-      transition: 0.15s;
     }
-    .btn-play:focus {
+    .btn-hero.primary { background: #ffffff; color: #000000; }
+    .btn-hero:focus {
       outline: none;
       background: #e50914;
-      color: #ffffff;
-      border-color: #ffffff;
-      transform: scale(1.06);
-    }
-    .btn-fav-hero {
-      background: rgba(255,255,255,0.18);
-      color: #ffffff;
-      border: 3px solid transparent;
-      border-radius: 8px;
-      padding: 12px 22px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .btn-fav-hero:focus {
-      outline: none;
-      border-color: #ffffff;
-      background: rgba(255,255,255,0.32);
+      color: #fff;
+      border-color: #fff;
       transform: scale(1.05);
     }
 
-    /* Rangées horizontales */
-    .rows-container {
-      padding: 0 48px;
-      margin-top: -10px;
-      position: relative;
-      z-index: 5;
-    }
-    .row-section {
-      margin-bottom: 30px;
-    }
+    /* Rangées et grilles */
+    .rows-container { padding: 0 42px; margin-top: 4px; }
+    .row-section { margin-bottom: 26px; }
     .row-title {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 800;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       color: #f4f4f5;
-      letter-spacing: 0.3px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
+    .row-hint { font-size: 12px; color: #a1a1aa; font-weight: 500; }
     .row-track {
       display: flex;
-      gap: 16px;
+      gap: 14px;
       overflow-x: auto;
-      padding: 8px 4px 14px 4px;
-      scroll-behavior: smooth;
+      padding: 6px 4px 12px 4px;
+    }
+    .row-track.grid-mode {
+      flex-wrap: wrap;
+      overflow-x: visible;
     }
     .row-track::-webkit-scrollbar { display: none; }
 
-    /* Cartes Affiches (Films/Séries 2:3 & TV 16:9) */
     .poster-card {
       flex: 0 0 auto;
-      width: 175px;
-      height: 255px;
+      width: 165px;
+      height: 235px;
       border-radius: 10px;
       background: #18181b;
       border: 3px solid transparent;
       position: relative;
       overflow: hidden;
       cursor: pointer;
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
       text-align: left;
       color: #fff;
+      transition: transform 0.15s, border-color 0.15s;
     }
     .poster-card.tv-card {
-      width: 245px;
-      height: 145px;
+      width: 220px;
+      height: 132px;
     }
     .poster-card:focus {
       outline: none;
-      transform: scale(1.09);
+      transform: scale(1.07);
       border-color: #e50914;
-      box-shadow: 0 12px 28px rgba(229, 9, 20, 0.45);
       z-index: 10;
     }
-    .poster-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .poster-img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .poster-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(0deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0.05) 100%);
+      background: linear-gradient(0deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.2) 60%, rgba(0,0,0,0.05) 100%);
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 12px;
+      padding: 10px;
     }
     .live-pill {
       position: absolute;
-      top: 10px;
-      left: 10px;
+      top: 8px;
+      left: 8px;
       background: #e50914;
       color: #fff;
       font-size: 10px;
       font-weight: 800;
-      padding: 3px 7px;
+      padding: 2px 6px;
       border-radius: 4px;
-      letter-spacing: 0.8px;
     }
-    .poster-title {
-      font-size: 15px;
-      font-weight: 800;
-      line-height: 1.2;
-      margin-bottom: 3px;
-    }
-    .poster-meta {
-      font-size: 12px;
-      color: #a1a1aa;
-    }
+    .poster-title { font-size: 14px; font-weight: 800; line-height: 1.2; margin-bottom: 2px; }
+    .poster-meta { font-size: 11px; color: #a1a1aa; }
 
-    /* Toast notification */
-    .toast {
+    /* Lecteur Vidéo Plein Écran Intégré */
+    .player-modal {
       position: fixed;
-      bottom: 24px;
-      right: 32px;
-      background: rgba(24, 24, 27, 0.96);
-      border-left: 4px solid #e50914;
-      color: #fff;
-      padding: 14px 20px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      z-index: 100;
-      opacity: 0;
-      transition: opacity 0.25s;
-      pointer-events: none;
+      inset: 0;
+      background: #000000;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
     }
-    .toast.show { opacity: 1; }
-    #native-player { position: fixed; inset: 0; z-index: 9999; pointer-events: none; }
+    .player-modal.open { display: flex; }
+    video {
+      width: 100%;
+      flex: 1;
+      background: #000;
+      object-fit: contain;
+    }
+    .player-hud {
+      background: rgba(12, 12, 16, 0.95);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid #27272a;
+      gap: 12px;
+    }
+    .player-info { flex: 1; }
+    .player-title { font-size: 18px; font-weight: 800; }
+    .player-status { font-size: 13px; color: #fbbf24; margin-top: 2px; }
+    .player-btns { display: flex; gap: 10px; }
+    .p-btn {
+      background: #27272a;
+      color: #fff;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .p-btn:focus {
+      outline: none;
+      border-color: #e50914;
+      background: #e50914;
+    }
   </style>
 </head>
 <body>
-  <div id="native-player"></div>
 
-  <!-- Menu latéral gauche -->
+  <!-- Menu gauche -->
   <nav class="nav-rail">
     <div class="brand">
       <span class="brand-short">J</span>
@@ -318,29 +278,30 @@
       <span>🏠</span><span class="nav-label">Accueil</span>
     </button>
     <button class="nav-btn" id="nav-tv" onclick="setSection('tv')">
-      <span>📺</span><span class="nav-label">Direct TV</span>
+      <span>📺</span><span class="nav-label">Direct TV (14)</span>
     </button>
     <button class="nav-btn" id="nav-films" onclick="setSection('films')">
-      <span>🎬</span><span class="nav-label">Films</span>
+      <span>🎬</span><span class="nav-label">Films (8)</span>
     </button>
     <button class="nav-btn" id="nav-series" onclick="setSection('series')">
-      <span>🎞️</span><span class="nav-label">Séries</span>
+      <span>🎞️</span><span class="nav-label">Séries (6)</span>
     </button>
     <button class="nav-btn" id="nav-fav" onclick="setSection('fav')">
       <span>❤️</span><span class="nav-label">Ma Liste</span>
     </button>
   </nav>
 
-  <!-- Contenu principal -->
-  <main class="main-view" id="mainView">
+  <!-- Écran principal -->
+  <main class="main-view">
     <section class="hero" id="heroBanner">
       <div class="hero-content">
         <span class="hero-badge" id="heroBadge">À LA UNE</span>
         <h1 class="hero-title" id="heroTitle">Sintel</h1>
-        <p class="hero-desc" id="heroDesc">Une jeune guerrière parcourt un monde fantastique périlleux à la recherche d'un petit dragon qu'elle a recueilli et perdu.</p>
+        <p class="hero-desc" id="heroDesc">Une jeune guerrière entreprend un voyage périlleux à travers des terres glacées pour retrouver son compagnon dragon.</p>
         <div class="hero-actions">
-          <button class="btn-play" id="heroPlayBtn" onclick="playHero()">▶ Lecture</button>
-          <button class="btn-fav-hero" id="heroFavBtn" onclick="toggleHeroFav()">+ Ma Liste</button>
+          <button class="btn-hero primary" id="heroPlayBtn" onclick="openPlayer(heroItem)">▶ Regarder maintenant</button>
+          <button class="btn-hero" onclick="openInVlc(heroItem)">📺 Ouvrir dans VLC</button>
+          <button class="btn-hero" id="heroFavBtn" onclick="toggleHeroFav()">+ Ma Liste</button>
         </div>
       </div>
     </section>
@@ -348,193 +309,266 @@
     <div class="rows-container" id="rowsContainer"></div>
   </main>
 
-  <div class="toast" id="toast">Prêt</div>
+  <!-- Lecteur Plein Écran Intégré -->
+  <div class="player-modal" id="playerModal">
+    <video id="videoEl" controls playsinline autoplay></video>
+    <div class="player-hud">
+      <div class="player-info">
+        <div class="player-title" id="playerTitle">Titre</div>
+        <div class="player-status" id="playerStatus">Chargement...</div>
+      </div>
+      <div class="player-btns">
+        <button class="p-btn" id="btnPrev" onclick="playStep(-1)">⏮ Préc.</button>
+        <button class="p-btn" id="btnNext" onclick="playStep(1)">⏭ Suiv.</button>
+        <button class="p-btn" id="btnVlc" onclick="openInVlc(currentPlaying)">📺 VLC / Externe</button>
+        <button class="p-btn" id="btnClose" onclick="closePlayer()">✕ Fermer</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const ITEMS = [
-      // FILMS (avec affiches cinéma)
+      // === CHAÎNES TV EN DIRECT (14 chaînes) ===
       {
-        id: "sintel",
-        type: "films",
-        row: "Films Populaires",
-        title: "Sintel",
-        meta: "2010 • Fantastique • HD",
+        id: "al24", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "AL24 News", meta: "Algérie • Info Direct",
+        desc: "La chaîne d'information internationale algérienne en direct.",
+        poster: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1200&q=80",
+        url: "https://cdn.live.easybroadcast.io/abr_corp/73_al24_news_h18/corp/73_al24_news_h18_480p/chunks_dvr.m3u8"
+      },
+      {
+        id: "f24-fr", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "France 24 Français", meta: "Info • Direct",
+        desc: "Toute l'actualité internationale en continu en français.",
+        poster: "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80",
+        url: "https://live.france24.com/hls/live/2037179-b/F24_FR_HI_HLS/master.m3u8"
+      },
+      {
+        id: "f24-ar", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "France 24 Arabe", meta: "Info Maghreb • Direct",
+        desc: "Journaux télévisés, débats et reportages en langue arabe.",
+        poster: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=1200&q=80",
+        url: "https://live.france24.com/hls/live/2037222-b/F24_AR_HI_HLS/master.m3u8"
+      },
+      {
+        id: "aljazeera-ar", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "Al Jazeera Arabe", meta: "Actualités • Direct",
+        desc: "Éditions d'information en direct et documentaires.",
+        poster: "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=1200&q=80",
+        url: "https://live-hls-web-aja.getaj.net/AJA/index.m3u8"
+      },
+      {
+        id: "skynews-ar", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "Sky News Arabia", meta: "Actualités • Direct HD",
+        desc: "Couverture en direct des événements internationaux.",
+        poster: "https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=1200&q=80",
+        url: "https://stream.skynewsarabia.com/hls/sna_720.m3u8"
+      },
+      {
+        id: "alarabiya", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "Al Arabiya", meta: "Actualités • Direct",
+        desc: "Informations en continu et analyses politiques.",
+        poster: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80",
+        url: "https://live.alarabiya.net/alarabiapublish/alarabiya.smil/playlist.m3u8"
+      },
+      {
+        id: "dw-ar", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "DW Arabic", meta: "Magazines & Info • Direct",
+        desc: "Programmes culturels, scientifiques et actualités.",
+        poster: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80",
+        url: "https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/index.m3u8"
+      },
+      {
+        id: "arte-fr", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "Arte Français", meta: "Cinéma & Culture • Direct",
+        desc: "Cinéma d'auteur, grands documentaires et concerts.",
+        poster: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80",
+        url: "https://artesimulcast.akamaized.net/hls/live/2031003/artelive_fr/index.m3u8"
+      },
+      {
+        id: "euronews-fr", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "Euronews Français", meta: "Info Europe • Direct",
+        desc: "Toute l'actualité européenne et mondiale en direct.",
+        poster: "https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=1200&q=80",
+        url: "https://rakuten-euronews-1-fr.samsung.wurl.tv/playlist.m3u8"
+      },
+      {
+        id: "redbull-tv", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "Red Bull TV", meta: "Sport & Action • HD",
+        desc: "Compétitions sportives, sports mécaniques et glisse.",
+        poster: "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1200&q=80",
+        url: "https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8"
+      },
+      {
+        id: "fifa-plus", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "FIFA+ Football", meta: "Sport & Matchs • Direct",
+        desc: "Matchs historiques, résumés et documentaires football.",
+        poster: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=1200&q=80",
+        url: "https://a62dad94.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWZyX0ZJRkFQbHVzX0hMUw/playlist.m3u8"
+      },
+      {
+        id: "nasa-tv", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "NASA TV", meta: "Espace & Science • Direct",
+        desc: "Images de la Terre depuis l'ISS et missions spatiales.",
+        poster: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=1200&q=80",
+        url: "https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8"
+      },
+      {
+        id: "aljazeera-en", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "Al Jazeera English", meta: "World News • Direct",
+        desc: "Actualités mondiales et reportages en anglais.",
+        poster: "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=1200&q=80",
+        url: "https://live-hls-web-aje.getaj.net/AJE/index.m3u8"
+      },
+      {
+        id: "test-apple", type: "tv", row: "Chaînes TV en Direct (Algérie & Monde)",
+        title: "Test Flux HD", meta: "Diagnostic • 1080p",
+        desc: "Flux haute définition de test pour vérifier la fluidité.",
+        poster: "https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=600&q=80",
+        backdrop: "https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=1200&q=80",
+        url: "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8"
+      },
+
+      // === FILMS (8 films) ===
+      {
+        id: "sintel", type: "films", row: "Films en Vedette",
+        title: "Sintel", meta: "2010 • Fantastique • HD",
         desc: "Une jeune guerrière entreprend un voyage périlleux à travers des terres glacées pour retrouver son compagnon dragon.",
         poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Sintel_poster.jpg/500px-Sintel_poster.jpg",
         backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Sintel_poster.jpg/1024px-Sintel_poster.jpg",
         url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"
       },
       {
-        id: "tears-of-steel",
-        type: "films",
-        row: "Films Populaires",
-        title: "Tears of Steel",
-        meta: "2012 • Science-Fiction • HD",
-        desc: "Dans un futur post-apocalyptique à Amsterdam, une équipe de scientifiques tente de sauver le monde d'une armée de robots.",
+        id: "tears-of-steel", type: "films", row: "Films en Vedette",
+        title: "Tears of Steel", meta: "2012 • Sci-Fi • HD",
+        desc: "Dans un futur post-apocalyptique, une équipe tente de sauver le monde d'une armée de robots.",
         poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Tears_of_Steel_poster.jpg/500px-Tears_of_Steel_poster.jpg",
         backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Tears_of_Steel_poster.jpg/1024px-Tears_of_Steel_poster.jpg",
         url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
       },
       {
-        id: "big-buck-bunny",
-        type: "films",
-        row: "Films Populaires",
-        title: "Big Buck Bunny",
-        meta: "2008 • Animation • Full HD",
-        desc: "Un lapin géant au grand cœur décide de donner une leçon mémorable à trois rongeurs turbulents de la forêt.",
+        id: "big-buck-bunny", type: "films", row: "Films en Vedette",
+        title: "Big Buck Bunny", meta: "2008 • Animation • HD",
+        desc: "Un lapin géant au grand cœur décide de donner une leçon mémorable à trois rongeurs turbulents.",
         poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/500px-Big_buck_bunny_poster_big.jpg",
         backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/1024px-Big_buck_bunny_poster_big.jpg",
         url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
       },
       {
-        id: "charade-1963",
-        type: "films",
-        row: "Classiques du Cinéma",
-        title: "Charade",
-        meta: "1963 • Thriller • Cary Grant",
-        desc: "À Paris, une jeune veuve est pourchassée par trois hommes qui veulent récupérer une fortune cachée par son défunt mari.",
+        id: "elephants-dream", type: "films", row: "Films en Vedette",
+        title: "Elephants Dream", meta: "2006 • Sci-Fi • HD",
+        desc: "Deux personnages explorent une machine géante et surréaliste aux rouages infinis.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Elephants_Dream_poster.jpg/500px-Elephants_Dream_poster.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Elephants_Dream_poster.jpg/1024px-Elephants_Dream_poster.jpg",
+        url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"
+      },
+      {
+        id: "charade-1963", type: "films", row: "Films en Vedette",
+        title: "Charade (1963)", meta: "Thriller • Cary Grant",
+        desc: "À Paris, une jeune veuve est pourchassée par trois hommes à la recherche d'une fortune cachée.",
         poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Charade_%281963_film_poster%29.jpg/500px-Charade_%281963_film_poster%29.jpg",
         backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Charade_%281963_film_poster%29.jpg/1024px-Charade_%281963_film_poster%29.jpg",
         url: "https://archive.org/download/Charade_1963/Charade_1963_512kb.mp4"
       },
       {
-        id: "night-dead",
-        type: "films",
-        row: "Classiques du Cinéma",
-        title: "La Nuit des Morts-Vivants",
-        meta: "1968 • Horreur Culte",
-        desc: "Sept personnes se barricadent dans une ferme isolée de Pennsylvanie alors que les morts reviennent à la vie.",
+        id: "night-dead", type: "films", row: "Films en Vedette",
+        title: "La Nuit des Morts-Vivants", meta: "1968 • Horreur Culte",
+        desc: "Sept personnes se barricadent dans une ferme isolée alors que les morts reviennent à la vie.",
         poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Night_of_the_Living_Dead_%281968%29_theatrical_poster.jpg/500px-Night_of_the_Living_Dead_%281968%29_theatrical_poster.jpg",
         backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Night_of_the_Living_Dead_%281968%29_theatrical_poster.jpg/1024px-Night_of_the_Living_Dead_%281968%29_theatrical_poster.jpg",
         url: "https://archive.org/download/night_of_the_living_dead/night_of_the_living_dead_512kb.mp4"
       },
       {
-        id: "the-general",
-        type: "films",
-        row: "Classiques du Cinéma",
-        title: "Le Mécano de la General",
-        meta: "1926 • Action & Comédie",
-        desc: "Un conducteur de locomotive se lance seul à la poursuite de son train volé par des espions pendant la guerre.",
+        id: "the-general", type: "films", row: "Films en Vedette",
+        title: "Le Mécano de la General", meta: "1926 • Action & Comédie",
+        desc: "Un conducteur de locomotive se lance seul à la poursuite de son train volé pendant la guerre.",
         poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/The_General_%281926%29_poster.jpg/500px-The_General_%281926%29_poster.jpg",
         backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/The_General_%281926%29_poster.jpg/1024px-The_General_%281926%29_poster.jpg",
         url: "https://archive.org/download/TheGeneral1926/The_General_512kb.mp4"
       },
-
-      // SÉRIES
       {
-        id: "sherlock-1",
-        type: "series",
-        row: "Séries Rétro & Cultes",
-        title: "Sherlock Holmes",
-        meta: "S1 • Ép. 1 • Policier",
-        desc: "Le célèbre détective de Baker Street enquête sur une série de meurtres mystérieux à Londres.",
+        id: "house-haunted", type: "films", row: "Films en Vedette",
+        title: "La Nuit de tous les mystères", meta: "1959 • Suspense",
+        desc: "Un millionnaire invite cinq inconnus à passer la nuit dans un manoir hanté contre une forte somme.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/House_on_Haunted_Hill_%281959_poster%29.jpg/500px-House_on_Haunted_Hill_%281959_poster%29.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/House_on_Haunted_Hill_%281959_poster%29.jpg/1024px-House_on_Haunted_Hill_%281959_poster%29.jpg",
+        url: "https://archive.org/download/HouseOnHauntedHill1959/House_on_Haunted_Hill_512kb.mp4"
+      },
+
+      // === SÉRIES (6 épisodes/séries) ===
+      {
+        id: "sherlock-1", type: "series", row: "Séries & Épisodes",
+        title: "Sherlock Holmes - Ép. 1", meta: "S1 • Policier",
+        desc: "Sherlock Holmes enquête sur une série de meurtres mystérieux à Londres.",
         poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/The_Woman_in_Green_%281945_poster%29.jpg/500px-The_Woman_in_Green_%281945_poster%29.jpg",
         backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/The_Woman_in_Green_%281945_poster%29.jpg/1024px-The_Woman_in_Green_%281945_poster%29.jpg",
         url: "https://archive.org/download/SherlockHolmes_201408/Sherlock_Holmes_-_The_Woman_in_Green_512kb.mp4"
       },
       {
-        id: "flash-gordon",
-        type: "series",
-        row: "Séries Rétro & Cultes",
-        title: "Flash Gordon",
-        meta: "S1 • Ép. 1 • Science-Fiction",
-        desc: "Flash Gordon s'envole vers la planète Mongo pour affronter l'impitoyable empereur Ming.",
+        id: "flash-gordon-1", type: "series", row: "Séries & Épisodes",
+        title: "Flash Gordon - Ép. 1", meta: "S1 • Science-Fiction",
+        desc: "Flash Gordon s'envole vers la planète Mongo pour affronter l'empereur Ming.",
         poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Flash_Gordon_Conquers_the_Universe_poster.jpg/500px-Flash_Gordon_Conquers_the_Universe_poster.jpg",
         backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Flash_Gordon_Conquers_the_Universe_poster.jpg/1024px-Flash_Gordon_Conquers_the_Universe_poster.jpg",
         url: "https://archive.org/download/FlashGordonConquersTheUniverse1940/Flash_Gordon_Conquers_the_Universe_Ep01_512kb.mp4"
       },
       {
-        id: "bonanza-1",
-        type: "series",
-        row: "Séries Rétro & Cultes",
-        title: "Bonanza",
-        meta: "S1 • Ép. 1 • Western",
-        desc: "La famille Cartwright défend son vaste ranch du Nevada contre les hors-la-loi.",
+        id: "flash-gordon-2", type: "series", row: "Séries & Épisodes",
+        title: "Flash Gordon - Ép. 2", meta: "S1 • Science-Fiction",
+        desc: "Suite des aventures de Flash Gordon dans les souterrains de Mongo.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Flash_Gordon_Conquers_the_Universe_poster.jpg/500px-Flash_Gordon_Conquers_the_Universe_poster.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Flash_Gordon_Conquers_the_Universe_poster.jpg/1024px-Flash_Gordon_Conquers_the_Universe_poster.jpg",
+        url: "https://archive.org/download/FlashGordonConquersTheUniverse1940/Flash_Gordon_Conquers_the_Universe_Ep02_512kb.mp4"
+      },
+      {
+        id: "bonanza-1", type: "series", row: "Séries & Épisodes",
+        title: "Bonanza - Ép. 1", meta: "S1 • Western",
+        desc: "La famille Cartwright défend son vaste ranch du Nevada.",
         poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Bonanza_cast_1961.jpg/500px-Bonanza_cast_1961.jpg",
         backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Bonanza_cast_1961.jpg/1024px-Bonanza_cast_1961.jpg",
         url: "https://archive.org/download/Bonanza-A_Rose_for_Lotta/Bonanza_-_A_Rose_for_Lotta_512kb.mp4"
       },
-
-      // CHAÎNES TV EN DIRECT
       {
-        id: "f24-fr",
-        type: "tv",
-        row: "Chaînes TV en Direct",
-        title: "France 24 Français",
-        meta: "Info Internationale • Direct",
-        desc: "L'actualité internationale en continu, journaux télévisés, débats et reportages en français.",
-        poster: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=600&q=80",
-        backdrop: "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1200&q=80",
-        url: "https://live.france24.com/hls/live/2037179-b/F24_FR_HI_HLS/master.m3u8"
+        id: "beverly-1", type: "series", row: "Séries & Épisodes",
+        title: "Beverly Hillbillies - Ép. 1", meta: "S1 • Comédie",
+        desc: "Une famille modeste découvre du pétrole et s'installe à Beverly Hills.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/The_Beverly_Hillbillies_1962.JPG/500px-The_Beverly_Hillbillies_1962.JPG",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/The_Beverly_Hillbillies_1962.JPG/1024px-The_Beverly_Hillbillies_1962.JPG",
+        url: "https://archive.org/download/TheBeverlyHillbillies-TheClampettsStrikeOil/The_Beverly_Hillbillies_-_The_Clampetts_Strike_Oil_512kb.mp4"
       },
       {
-        id: "f24-ar",
-        type: "tv",
-        row: "Chaînes TV en Direct",
-        title: "France 24 Arabe",
-        meta: "Info Internationale • Direct",
-        desc: "Toute l'actualité du Maghreb, du Moyen-Orient et du monde en direct en langue arabe.",
-        poster: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=600&q=80",
-        backdrop: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=1200&q=80",
-        url: "https://live.france24.com/hls/live/2037222-b/F24_AR_HI_HLS/master.m3u8"
-      },
-      {
-        id: "aljazeera-ar",
-        type: "tv",
-        row: "Chaînes TV en Direct",
-        title: "Al Jazeera Arabe",
-        meta: "Actualités • Direct",
-        desc: "Éditions d'information en direct, analyses politiques et documentaires.",
-        poster: "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=600&q=80",
-        backdrop: "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=1200&q=80",
-        url: "https://live-hls-web-aja.getaj.net/AJA/index.m3u8"
-      },
-      {
-        id: "skynews-ar",
-        type: "tv",
-        row: "Chaînes TV en Direct",
-        title: "Sky News Arabia",
-        meta: "Actualités • Direct HD",
-        desc: "Couverture en direct des événements internationaux et régionaux.",
-        poster: "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=600&q=80",
-        backdrop: "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80",
-        url: "https://stream.skynewsarabia.com/hls/sna_720.m3u8"
-      },
-      {
-        id: "arte-fr",
-        type: "tv",
-        row: "Chaînes TV en Direct",
-        title: "Arte Français",
-        meta: "Culture & Documentaires • Direct",
-        desc: "Cinéma d'auteur, grands documentaires, concerts et découvertes culturelles.",
-        poster: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80",
-        backdrop: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80",
-        url: "https://artesimulcast.akamaized.net/hls/live/2031003/artelive_fr/index.m3u8"
-      },
-      {
-        id: "redbull-tv",
-        type: "tv",
-        row: "Chaînes TV en Direct",
-        title: "Red Bull TV",
-        meta: "Sport Extrême • Direct HD",
-        desc: "Compétitions sportives, sports mécaniques, glisse et événements en direct.",
-        poster: "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=600&q=80",
-        backdrop: "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1200&q=80",
-        url: "https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8"
+        id: "superman-1", type: "series", row: "Séries & Épisodes",
+        title: "Superman Animé - Ép. 1", meta: "Classique • Animation",
+        desc: "Les premières aventures animées de Superman à Metropolis.",
+        poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Superman_1941_poster.jpg/500px-Superman_1941_poster.jpg",
+        backdrop: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Superman_1941_poster.jpg/1024px-Superman_1941_poster.jpg",
+        url: "https://archive.org/download/Superman_1941/Superman_1941_512kb.mp4"
       }
     ];
 
     let activeSection = 'home';
     let heroItem = ITEMS[0];
-    let favorites = JSON.parse(localStorage.getItem('jozzita_netflix_favs') || '[]');
+    let currentPlaying = null;
+    let hls = null;
+    let favorites = JSON.parse(localStorage.getItem('jozzita_fav_v3') || '[]');
 
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.add('show');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
-    }
+    const modal = document.getElementById('playerModal');
+    const videoEl = document.getElementById('videoEl');
+    const playerTitle = document.getElementById('playerTitle');
+    const playerStatus = document.getElementById('playerStatus');
 
     function updateHero(item) {
       heroItem = item;
@@ -542,25 +576,15 @@
       document.getElementById('heroBadge').textContent = item.type === 'tv' ? '● EN DIRECT' : 'À LA UNE';
       document.getElementById('heroTitle').textContent = item.title;
       document.getElementById('heroDesc').textContent = item.desc;
-      const isFav = favorites.includes(item.id);
-      document.getElementById('heroFavBtn').textContent = isFav ? '✓ Dans Ma Liste' : '+ Ma Liste';
-    }
-
-    function playHero() {
-      if (heroItem) launchNativeVideo(heroItem);
+      document.getElementById('heroFavBtn').textContent = favorites.includes(item.id) ? '✓ Dans Ma Liste' : '+ Ma Liste';
     }
 
     function toggleHeroFav() {
       if (!heroItem) return;
-      const idx = favorites.indexOf(heroItem.id);
-      if (idx >= 0) {
-        favorites.splice(idx, 1);
-        showToast(`Retiré de Ma Liste : ${heroItem.title}`);
-      } else {
-        favorites.push(heroItem.id);
-        showToast(`Ajouté à Ma Liste : ${heroItem.title}`);
-      }
-      localStorage.setItem('jozzita_netflix_favs', JSON.stringify(favorites));
+      const i = favorites.indexOf(heroItem.id);
+      if (i >= 0) favorites.splice(i, 1);
+      else favorites.push(heroItem.id);
+      localStorage.setItem('jozzita_fav_v3', JSON.stringify(favorites));
       updateHero(heroItem);
       if (activeSection === 'fav') renderRows();
     }
@@ -583,31 +607,32 @@
       if (activeSection === 'fav') filtered = ITEMS.filter(i => favorites.includes(i.id));
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="row-section"><div class="row-title">Votre liste est vide</div><p style="color:#a1a1aa">Appuyez sur "+ Ma Liste" sur un film ou une chaîne pour l'ajouter ici.</p></div>`;
+        container.innerHTML = `<div class="row-section"><div class="row-title">Votre liste est vide</div><p style="color:#a1a1aa">Appuyez sur "+ Ma Liste" pour enregistrer vos favoris.</p></div>`;
         return;
       }
 
       updateHero(filtered[0]);
 
-      // Regrouper par rangée (row)
       const groups = {};
       filtered.forEach(item => {
-        const rowName = activeSection === 'fav' ? 'Ma Liste enregistrée' : item.row;
-        if (!groups[rowName]) groups[rowName] = [];
-        groups[rowName].push(item);
+        const key = activeSection === 'fav' ? 'Ma Liste' : item.row;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(item);
       });
+
+      const isSingleCategory = activeSection !== 'home';
 
       Object.keys(groups).forEach(rowName => {
         const section = document.createElement('div');
         section.className = 'row-section';
 
-        const title = document.createElement('div');
-        title.className = 'row-title';
-        title.textContent = rowName;
-        section.appendChild(title);
+        const header = document.createElement('div');
+        header.className = 'row-title';
+        header.innerHTML = `<span>${rowName} (${groups[rowName].length})</span><span class="row-hint">${isSingleCategory ? 'Tout afficher' : 'Flèche → pour défiler'}</span>`;
+        section.appendChild(header);
 
         const track = document.createElement('div');
-        track.className = 'row-track';
+        track.className = `row-track ${isSingleCategory ? 'grid-mode' : ''}`;
 
         groups[rowName].forEach(item => {
           const card = document.createElement('button');
@@ -624,7 +649,7 @@
             updateHero(item);
             card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
           };
-          card.onclick = () => launchNativeVideo(item);
+          card.onclick = () => openPlayer(item);
           track.appendChild(card);
         });
 
@@ -633,38 +658,90 @@
       });
     }
 
-    async function launchNativeVideo(item) {
-      showToast(`Lancement de ${item.title}...`);
-      const plugins = window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins : null;
+    function openPlayer(item) {
+      if (!item) return;
+      currentPlaying = item;
+      modal.classList.add('open');
+      playerTitle.textContent = item.title;
+      playerStatus.textContent = 'Connexion au flux vidéo...';
 
-      if (plugins && plugins.CapacitorVideoPlayer) {
-        try {
-          await plugins.CapacitorVideoPlayer.initPlayer({
-            mode: 'fullscreen',
-            url: item.url,
-            playerId: 'native-player',
-            componentTag: 'div',
-            title: item.title,
-            exitOnEnd: true,
-            loopOnEnd: false,
-            bkmodeEnabled: false,
-            pipEnabled: false,
-            showControls: true,
-            displayMode: 'landscape'
+      if (hls) { hls.destroy(); hls = null; }
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      videoEl.load();
+
+      const isM3u8 = item.url.includes('.m3u8');
+      if (isM3u8 && window.Hls && Hls.isSupported()) {
+        hls = new Hls({ enableWorker: true });
+        hls.loadSource(item.url);
+        hls.attachMedia(videoEl);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          playerStatus.textContent = '▶ Lecture en cours';
+          videoEl.play().catch(() => {
+            playerStatus.textContent = 'Appuyez sur OK ou cliquez sur "📺 VLC / Externe"';
           });
-        } catch (err) {
-          showToast(`Erreur lecture : ${err && err.message ? err.message : err}`);
-        }
+        });
+        hls.on(Hls.Events.ERROR, (e, data) => {
+          if (data.fatal) {
+            playerStatus.textContent = 'Flux bloqué par le WebView — cliquez sur "📺 VLC / Externe" à droite';
+          }
+        });
       } else {
-        window.location.href = `intent:${item.url}#Intent;type=video/*;end`;
+        videoEl.src = item.url;
+        videoEl.play().then(() => {
+          playerStatus.textContent = '▶ Lecture en cours';
+        }).catch(() => {
+          playerStatus.textContent = 'Appuyez sur OK ou cliquez sur "📺 VLC / Externe" à droite';
+        });
       }
+
+      setTimeout(() => document.getElementById('btnVlc').focus(), 200);
     }
+
+    videoEl.addEventListener('playing', () => {
+      playerStatus.textContent = '▶ Lecture en cours';
+    });
+
+    videoEl.addEventListener('error', () => {
+      playerStatus.textContent = 'Erreur lecteur intégré — cliquez sur "📺 VLC / Externe" pour ouvrir avec VLC';
+    });
+
+    function closePlayer() {
+      if (hls) { hls.destroy(); hls = null; }
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      modal.classList.remove('open');
+      const first = document.querySelector('.poster-card');
+      if (first) first.focus();
+    }
+
+    function playStep(dir) {
+      if (!currentPlaying) return;
+      const idx = ITEMS.findIndex(i => i.id === currentPlaying.id);
+      const next = ITEMS[(idx + dir + ITEMS.length) % ITEMS.length];
+      openPlayer(next);
+    }
+
+    function openInVlc(item) {
+      if (!item) return;
+      window.open(item.url, '_system');
+      setTimeout(() => {
+        window.location.href = `intent:${item.url}#Intent;action=android.intent.action.VIEW;type=video/*;end`;
+      }, 250);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.key === 'Escape' || e.key === 'Backspace') && modal.classList.contains('open')) {
+        e.preventDefault();
+        closePlayer();
+      }
+    });
 
     renderRows();
     setTimeout(() => {
-      const firstCard = document.querySelector('.poster-card');
-      if (firstCard) firstCard.focus();
-    }, 250);
+      const first = document.querySelector('.poster-card');
+      if (first) first.focus();
+    }, 200);
   </script>
 </body>
 </html>
