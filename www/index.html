@@ -165,7 +165,7 @@
     .status-bar strong { color: #22c55e; }
     .status-actions { display: flex; gap: 8px; }
 
-    /* Rangées et grilles */
+    /* Rangées */
     .rows-container { padding: 0 42px; }
     .row-section { margin-bottom: 24px; }
     .row-title {
@@ -259,7 +259,7 @@
     }
     .poster-meta { font-size: 11px; color: #a1a1aa; }
 
-    /* Modals (M3U, TMDB API, Lien Vidéo) */
+    /* Modals */
     .modal-box {
       position: fixed;
       inset: 0;
@@ -305,7 +305,7 @@
     }
     .m3u-input:focus { outline: none; border-color: #e50914; }
 
-    /* Lecteur Vidéo Plein Écran de Secours */
+    /* Lecteur Vidéo Plein Écran */
     .player-modal {
       position: fixed;
       inset: 0;
@@ -324,11 +324,12 @@
       justify-content: space-between;
       border-top: 1px solid #27272a;
       gap: 12px;
+      flex-wrap: wrap;
     }
-    .player-info { flex: 1; }
+    .player-info { flex: 1; min-width: 220px; }
     .player-title { font-size: 18px; font-weight: 800; }
-    .player-status { font-size: 13px; color: #fbbf24; margin-top: 2px; }
-    .player-btns { display: flex; gap: 10px; }
+    .player-status { font-size: 13px; color: #fbbf24; margin-top: 2px; word-break: break-all; }
+    .player-btns { display: flex; gap: 10px; flex-wrap: wrap; }
     .p-btn {
       background: #27272a;
       color: #fff;
@@ -381,8 +382,8 @@
         <h1 class="hero-title" id="heroTitle">AL24 News</h1>
         <p class="hero-desc" id="heroDesc">Chargement du catalogue...</p>
         <div class="hero-actions">
-          <button class="btn-hero primary" id="heroPlayBtn" onclick="openInVlc(heroItem)">▶ Lire avec VLC / Box</button>
-          <button class="btn-hero" onclick="openInternalPlayer(heroItem)">📱 Lecteur intégré</button>
+          <button class="btn-hero primary" id="heroPlayBtn" onclick="startPlayback(heroItem)">▶ Lire maintenant</button>
+          <button class="btn-hero" onclick="openInVlc(heroItem)">📺 Lancer VLC</button>
           <button class="btn-hero" id="heroLinkBtn" onclick="openStreamLinkModal(heroItem)">🔗 Lien vidéo</button>
           <button class="btn-hero" id="heroFavBtn" onclick="toggleHeroFav()">+ Ma Liste</button>
         </div>
@@ -434,11 +435,11 @@
     </div>
   </div>
 
-  <!-- Modal Associer un lien vidéo (.mp4 / .m3u8) à un film/série -->
+  <!-- Modal Associer un lien vidéo -->
   <div class="modal-box" id="linkModal">
     <div class="modal-card">
       <h2 id="linkModalTitle">Associer un flux vidéo</h2>
-      <p>Collez le lien direct (.mp4 ou .m3u8) pour lancer ce titre dans VLC / Box :</p>
+      <p>Collez le lien direct (.mp4 ou .m3u8) pour lire ce titre :</p>
       <input type="text" class="m3u-input" id="customStreamInput" placeholder="https://exemple.com/film.mp4" />
       <div class="hero-actions">
         <button class="btn-hero primary" id="btnSaveStream" onclick="saveCustomStream()">Enregistrer & Lire</button>
@@ -447,16 +448,16 @@
     </div>
   </div>
 
-  <!-- Lecteur Plein Écran de Secours -->
+  <!-- Lecteur Vidéo Plein Écran -->
   <div class="player-modal" id="playerModal">
     <video id="videoEl" controls playsinline autoplay preload="auto"></video>
     <div class="player-hud">
       <div class="player-info">
         <div class="player-title" id="playerTitle">Titre</div>
-        <div class="player-status" id="playerStatus">Chargement...</div>
+        <div class="player-status" id="playerStatus">Initialisation...</div>
       </div>
       <div class="player-btns">
-        <button class="p-btn" id="btnVlc" onclick="openInVlc(currentPlaying)">📺 Ouvrir dans VLC (Avec image)</button>
+        <button class="p-btn" id="btnVlc" onclick="openInVlc(currentPlaying)">📺 Ouvrir VLC</button>
         <button class="p-btn" id="btnClose" onclick="closePlayer()">✕ Fermer</button>
       </div>
     </div>
@@ -579,8 +580,8 @@
     let currentPlaying = null;
     let hls = null;
 
-    let favorites = JSON.parse(localStorage.getItem('jozzita_fav_v7') || '[]');
-    let customStreams = JSON.parse(localStorage.getItem('jozzita_streams_v7') || '{}');
+    let favorites = JSON.parse(localStorage.getItem('jozzita_fav_v8') || '[]');
+    let customStreams = JSON.parse(localStorage.getItem('jozzita_streams_v8') || '{}');
 
     const modal = document.getElementById('playerModal');
     const videoEl = document.getElementById('videoEl');
@@ -723,7 +724,7 @@
               row: currentMeta.group,
               title: currentMeta.title,
               meta: defaultRowName + ' • Direct',
-              desc: `Diffusion en direct : ${currentMeta.title}. Appuyez sur OK pour lancer dans VLC.`,
+              desc: `Diffusion en direct : ${currentMeta.title}. Appuyez sur OK pour lire.`,
               poster: currentMeta.logo,
               backdrop: DEFAULT_TV_BG,
               url: line
@@ -797,11 +798,11 @@
       const url = document.getElementById('customStreamInput').value.trim();
       if (!url) return;
       customStreams[heroItem.id] = url;
-      localStorage.setItem('jozzita_streams_v7', JSON.stringify(customStreams));
+      localStorage.setItem('jozzita_streams_v8', JSON.stringify(customStreams));
       closeLinkModal();
       rebuildCatalog();
       const updated = ITEMS.find(i => i.id === heroItem.id);
-      if (updated) openInVlc(updated);
+      if (updated) startPlayback(updated);
     }
 
     function updateHero(item) {
@@ -824,7 +825,7 @@
       const i = favorites.indexOf(heroItem.id);
       if (i >= 0) favorites.splice(i, 1);
       else favorites.push(heroItem.id);
-      localStorage.setItem('jozzita_fav_v7', JSON.stringify(favorites));
+      localStorage.setItem('jozzita_fav_v8', JSON.stringify(favorites));
       updateHero(heroItem);
       if (activeSection === 'fav') renderRows();
     }
@@ -833,7 +834,6 @@
       activeSection = sec;
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('nav-' + sec).classList.add('active');
-      document.getElementById('rowsContainer').scrollTop = 0;
       document.querySelector('.main-view').scrollTop = 0;
       renderRows();
       setTimeout(() => {
@@ -874,7 +874,7 @@
 
         const header = document.createElement('div');
         header.className = 'row-title';
-        header.innerHTML = `<span>${rowName} (${groups[rowName].length})</span><span class="row-hint">${isFilmsHome ? 'Flèche → pour parcourir • OK = Lire film' : 'Flèche → pour défiler • OK = Lire'}</span>`;
+        header.innerHTML = `<span>${rowName} (${groups[rowName].length})</span><span class="row-hint">${isFilmsHome ? 'Flèche → pour parcourir • OK = Lire' : 'Flèche → pour défiler • OK = Lire'}</span>`;
         section.appendChild(header);
 
         const track = document.createElement('div');
@@ -896,7 +896,7 @@
             updateHero(item);
             card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
           };
-          card.onclick = () => openInVlc(item);
+          card.onclick = () => startPlayback(item);
           track.appendChild(card);
         });
 
@@ -905,20 +905,13 @@
       });
     }
 
-    function openInVlc(item) {
-      if (!item) return;
-      currentPlaying = item;
-      const cleanUrl = item.url.replace(/^https?:\/\//, '');
-      const scheme = item.url.startsWith('https://') ? 'https' : 'http';
-      window.location.href = `intent://${cleanUrl}#Intent;scheme=${scheme};action=android.intent.action.VIEW;type=video/*;S.title=${encodeURIComponent(item.title)};end`;
-    }
-
-    function openInternalPlayer(item) {
+    // Toujours ouvrir d'abord le lecteur intégré pour un retour visuel immédiat
+    function startPlayback(item) {
       if (!item) return;
       currentPlaying = item;
       modal.classList.add('open');
       playerTitle.textContent = item.title;
-      playerStatus.textContent = 'Connexion (mode compatibilité basse résolution)...';
+      playerStatus.textContent = `Chargement : ${item.url}`;
 
       if (hls) { hls.destroy(); hls = null; }
       videoEl.pause();
@@ -932,26 +925,46 @@
         hls.attachMedia(videoEl);
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           hls.currentLevel = 0;
-          playerStatus.textContent = '▶ Lecture en cours (si pas d’image, cliquez sur Ouvrir dans VLC)';
+          playerStatus.textContent = '▶ Lecture HLS en cours... (utilisez "Ouvrir VLC" si écran noir)';
           videoEl.play().catch(() => {
-            playerStatus.textContent = 'Appuyez sur "📺 Ouvrir dans VLC (Avec image)"';
+            playerStatus.textContent = 'Lecture bloquée par WebView — cliquez sur "📺 Ouvrir VLC"';
           });
         });
         hls.on(Hls.Events.ERROR, (e, data) => {
           if (data.fatal) {
-            playerStatus.textContent = 'Flux incompatible WebView — cliquez sur "📺 Ouvrir dans VLC"';
+            playerStatus.textContent = 'Flux indisponible ou bloqué dans WebView — cliquez sur "📺 Ouvrir VLC"';
           }
         });
       } else {
         videoEl.src = item.url;
         videoEl.play().then(() => {
-          playerStatus.textContent = '▶ Lecture en cours (si pas d’image, cliquez sur Ouvrir dans VLC)';
+          playerStatus.textContent = '▶ Lecture en cours... (utilisez "Ouvrir VLC" si écran noir)';
         }).catch(() => {
-          playerStatus.textContent = 'Cliquez sur "📺 Ouvrir dans VLC (Avec image)"';
+          playerStatus.textContent = 'Lecture directe impossible — cliquez sur "📺 Ouvrir VLC"';
         });
       }
 
       setTimeout(() => document.getElementById('btnVlc').focus(), 200);
+    }
+
+    function openInVlc(item) {
+      if (!item) return;
+      currentPlaying = item;
+      playerStatus.textContent = `Tentative d'ouverture externe : ${item.url}`;
+      const cleanUrl = item.url.replace(/^https?:\/\//, '');
+      const scheme = item.url.startsWith('https://') ? 'https' : 'http';
+
+      try {
+        window.location.href = `vlc://${item.url}`;
+      } catch (e) {}
+
+      setTimeout(() => {
+        try {
+          window.location.href = `intent://${cleanUrl}#Intent;scheme=${scheme};action=android.intent.action.VIEW;type=video/*;S.title=${encodeURIComponent(item.title)};end`;
+        } catch (e2) {
+          playerStatus.textContent = "Impossible de lancer l'application externe sur cet appareil.";
+        }
+      }, 250);
     }
 
     function closePlayer() {
